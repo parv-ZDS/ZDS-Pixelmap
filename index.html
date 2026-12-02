@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ZDS PixelMap Studio — LED pixel map to After Effects</title>
+<style>
+:root{
+  --bg:#0b0e13; --panel:#12161d; --panel2:#171c25; --line:#232a36; --line2:#2e3746; --text:#e7ebf2; --mute:#8b95a7; --dim:#5d6677;
+  --accent:#3d9bff; --accent2:#00e0a4; --warn:#ffb020; --err:#ff4d5e; --r:7px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:13px/1.4 Inter,system-ui,-apple-system,Segoe UI,sans-serif;overflow:hidden}
+button,input,select,textarea{font:inherit;color:inherit}
+button{background:var(--panel2);border:1px solid var(--line2);border-radius:6px;padding:5px 10px;cursor:pointer;white-space:nowrap}
+button:hover{border-color:#4a5568;background:#1d2430}
+button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+button.primary:hover{filter:brightness(1.1)}
+button.danger:hover{border-color:var(--err);color:var(--err)}
+button:disabled{opacity:.4;cursor:default}
+input,select,textarea{background:#0d1117;border:1px solid var(--line2);border-radius:5px;padding:4px 7px;min-width:0}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent)}
+input[type=color]{padding:0;width:34px;height:26px;border-radius:5px;cursor:pointer}
+input[type=checkbox]{accent-color:var(--accent)}
+input[type=range]{accent-color:var(--accent)}
+label{color:var(--mute)}
+#app{display:grid;grid-template-rows:auto 1fr auto;height:100%}
+/* top bar */
+#top{display:flex;align-items:center;gap:6px;padding:7px 10px;border-bottom:1px solid var(--line);background:var(--panel);flex-wrap:wrap}
+#top .brand{font-weight:800;letter-spacing:.02em;margin-right:6px;display:flex;align-items:center;gap:7px}
+#top .brand i{width:18px;height:18px;border-radius:4px;background:linear-gradient(135deg,#ff6a00,#d10f6a 50%,#3d5bff);display:inline-block}
+#top .sep{width:1px;height:22px;background:var(--line2);margin:0 4px}
+#top .grp{display:flex;gap:4px;align-items:center}
+#top input.ev{width:150px;font-weight:600}
+#top input.rev{width:48px}
+.menu{position:relative}
+.menu .items{position:absolute;right:0;top:calc(100% + 4px);background:var(--panel2);border:1px solid var(--line2);border-radius:8px;padding:5px;min-width:270px;display:none;z-index:50;box-shadow:0 12px 40px rgba(0,0,0,.5)}
+.menu.open .items{display:block}
+.menu .items button{display:block;width:100%;text-align:left;border:0;background:none;padding:7px 9px}
+.menu .items button:hover{background:#232b38}
+.menu .items small{display:block;color:var(--mute);font-size:11px}
+/* main */
+#main{display:grid;grid-template-columns:270px 1fr 290px;min-height:0}
+aside{background:var(--panel);overflow:auto;min-height:0}
+#left{border-right:1px solid var(--line)} #right{border-left:1px solid var(--line)}
+.tabs{display:flex;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--panel);z-index:2}
+.tabs button{flex:1;border:0;border-radius:0;background:none;padding:9px 4px;color:var(--mute);border-bottom:2px solid transparent}
+.tabs button.on{color:var(--text);border-bottom-color:var(--accent);background:none}
+.pad{padding:10px 12px}
+h3{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--mute);margin:14px 0 7px;font-weight:700}
+h3:first-child{margin-top:2px}
+.row{display:flex;gap:6px;align-items:center;margin-bottom:6px}
+.row>label{width:84px;flex:none;font-size:12px}
+.row input:not([type=checkbox]):not([type=color]),.row select{flex:1;width:100%}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:6px}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-bottom:6px}
+.fld{display:flex;flex-direction:column;gap:2px}.fld>span{font-size:10.5px;color:var(--dim);text-transform:uppercase;letter-spacing:.05em}
+.fld input,.fld select{width:100%}
+.chk{display:flex;align-items:center;gap:7px;margin:4px 0;color:var(--text);cursor:pointer}
+.btns{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0}
+.btns button{flex:1 1 auto}
+.muted{color:var(--mute)} .small{font-size:11.5px}
+.card{background:var(--panel2);border:1px solid var(--line);border-radius:var(--r);padding:9px 10px;margin-bottom:8px}
+/* lists */
+.list .it{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:6px;cursor:pointer;border:1px solid transparent}
+.list .it:hover{background:#1a202a}
+.list .it.sel{background:#16304f;border-color:#24548a}
+.list .sw{width:12px;height:12px;border-radius:3px;flex:none}
+.list .nm{font-weight:600;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.list .meta{color:var(--mute);font-size:11px;font-variant-numeric:tabular-nums}
+.badge{font-size:10px;padding:1px 5px;border-radius:9px;background:#2a1216;color:#ff8a95}
+.badge.tw{background:#0d2a24;color:#4be0b4}
+.chk-item{display:flex;gap:8px;padding:7px 8px;border-radius:6px;cursor:pointer;margin-bottom:3px;background:var(--panel2)}
+.chk-item:hover{background:#1d2430}
+.chk-item .dot{width:8px;height:8px;border-radius:50%;margin-top:5px;flex:none}
+.err .dot{background:var(--err)} .warn .dot{background:var(--warn)} .info .dot{background:#5b8def}
+/* center */
+#center{position:relative;min-width:0;min-height:0;background:#0d1015}
+#stageWrap{position:absolute;inset:0}
+#stage{display:block}
+#view3d{position:absolute;inset:0;display:none}
+body.mode3d #view3d{display:block} body.mode3d #stageWrap{display:none}
+#bar3d{position:absolute;left:12px;top:12px;z-index:5;display:none;gap:5px;align-items:center;background:rgba(10,13,18,.85);padding:6px;border-radius:8px;border:1px solid var(--line2)}
+body.mode3d #bar3d{display:flex}
+#msg3d{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);color:var(--mute);z-index:4;text-align:center;max-width:420px}
+#floatTools{position:absolute;right:12px;top:12px;display:flex;flex-direction:column;gap:5px;z-index:5}
+body.mode3d #floatTools{display:none}
+#floatTools button{width:34px;height:32px;padding:0}
+#empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none}
+#empty .box{pointer-events:auto;text-align:center;background:rgba(18,22,29,.92);border:1px dashed #3a4558;border-radius:14px;padding:28px 34px;max-width:460px}
+#empty h2{margin:0 0 6px;font-size:20px} #empty p{color:var(--mute);margin:0 0 14px}
+#drop{position:absolute;inset:0;background:rgba(61,155,255,.15);border:3px dashed var(--accent);display:none;align-items:center;justify-content:center;font-size:20px;font-weight:700;z-index:30}
+body.dragging #drop{display:flex}
+/* status */
+#status{display:flex;gap:16px;padding:5px 12px;border-top:1px solid var(--line);background:var(--panel);color:var(--mute);font-size:11.5px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden}
+#status b{color:var(--text);font-weight:600}
+#status .grow{flex:1}
+/* dialogs */
+dialog{background:var(--panel);color:var(--text);border:1px solid var(--line2);border-radius:12px;padding:0;max-width:min(720px,94vw);width:100%;box-shadow:0 30px 80px rgba(0,0,0,.6)}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+dialog .hd{padding:14px 18px;border-bottom:1px solid var(--line);font-weight:700;font-size:15px;display:flex;justify-content:space-between;align-items:center}
+dialog .bd{padding:16px 18px;max-height:70vh;overflow:auto}
+dialog .ft{padding:12px 18px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:8px}
+.prog{height:6px;background:#0d1117;border-radius:4px;overflow:hidden;margin-top:8px}
+.prog i{display:block;height:100%;background:var(--accent);width:0;transition:width .15s}
+#busy{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;z-index:100}
+#busy.on{display:flex}
+#busy .box{background:var(--panel);border:1px solid var(--line2);border-radius:12px;padding:20px 24px;min-width:340px}
+#toast{position:fixed;bottom:40px;left:50%;transform:translateX(-50%);background:#1f2733;border:1px solid var(--line2);padding:9px 16px;border-radius:8px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:120}
+#toast.on{opacity:1}
+table.kb{width:100%;border-collapse:collapse} table.kb td{padding:4px 6px;border-bottom:1px solid var(--line)} table.kb td:first-child{color:var(--accent2);font-family:ui-monospace,monospace;width:150px}
+.thumb{max-width:100%;max-height:160px;display:block;margin:6px 0;border:1px solid var(--line2);background:repeating-conic-gradient(#222 0 25%,#2a2a2a 0 50%) 0 0/16px 16px}
+/* interactive tutorial */
+#tourHole{position:fixed;inset:auto;margin:0;padding:0;border:0;background:transparent;overflow:visible;border-radius:9px;box-shadow:0 0 0 9999px rgba(4,7,12,.62);outline:2px solid var(--accent);outline-offset:0;pointer-events:none;z-index:200;transition:left .25s,top .25s,width .25s,height .25s}
+#tourCard{position:fixed;inset:auto;margin:0;width:min(380px,calc(100vw - 16px));background:var(--panel);color:var(--text);border:1px solid var(--line2);border-radius:12px;padding:14px 16px;box-shadow:0 20px 60px rgba(0,0,0,.55);z-index:201;overflow:visible}
+#tourCard .tc-top{display:flex;justify-content:space-between;align-items:center;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);font-weight:700}
+#tourCard .tc-x{background:none;border:0;padding:2px 6px;color:var(--mute)}
+#tourCard .tc-bar{height:3px;background:#0d1117;border-radius:3px;margin:8px 0 10px;overflow:hidden}#tourCard .tc-bar i{display:block;height:100%;background:var(--accent);transition:width .3s}
+#tourCard h4{margin:0 0 6px;font-size:16px}
+#tourCard .tc-body{color:#c9d1dd;font-size:13px;line-height:1.55}
+#tourCard kbd{font-family:ui-monospace,monospace;font-size:11px;background:#0d1117;border:1px solid var(--line2);border-bottom-width:2px;border-radius:4px;padding:0 5px}
+#tourCard code{font-size:11.5px;background:#0d1117;padding:1px 4px;border-radius:3px}
+#tourCard .tc-task{display:flex;gap:9px;margin-top:11px;padding:9px 10px;border-radius:8px;background:#11233d;border:1px solid #24548a;font-size:13px}
+#tourCard .tc-task span{color:var(--accent);font-weight:700}
+#tourCard .tc-task.ok{background:#0e2a22;border-color:#1f6b52}#tourCard .tc-task.ok span{color:var(--accent2)}
+#tourCard .tc-note{margin-top:8px;font-size:12px;color:var(--mute)}
+#tourCard .tc-btns{display:flex;justify-content:space-between;gap:8px;margin-top:12px}
+#tourCard .tc-btns > button:last-child{margin-left:auto}
+/* viewer (client share) mode */
+body.viewer #top,body.viewer #left,body.viewer #right,body.viewer #status,body.viewer #floatTools{display:none}
+body.viewer #main{grid-template-columns:1fr}
+body.viewer #app{grid-template-rows:1fr}
+body.viewer #empty{display:none!important}
+#viewerHead{display:none;position:absolute;left:14px;bottom:14px;z-index:6;background:rgba(0,0,0,.55);padding:10px 14px;border-radius:8px}
+body.viewer #viewerHead{display:block}
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="top">
+    <div class="brand"><i></i>ZDS PixelMap Studio</div>
+    <input class="ev" id="evName" title="Event / project name (used in comp names)">
+    <input class="rev" id="evRev" title="Revision">
+    <div class="sep"></div>
+    <div class="grp">
+      <button id="bNew" title="New project">New</button>
+      <button id="bOpen" title="Open a .pxmap.json project">Open</button>
+      <button id="bSave" title="Save project file (Ctrl+S)">Save</button>
+      <button id="bImport" class="primary" title="Import a pixel-map image and auto-detect screens">Import map</button>
+    </div>
+    <div class="sep"></div>
+    <div class="grp">
+      <button id="bUndo" title="Undo (Ctrl+Z)">↶</button><button id="bRedo" title="Redo (Ctrl+Shift+Z)">↷</button>
+    </div>
+    <div class="sep"></div>
+    <div class="grp" id="tools">
+      <button data-tool="select" title="Select / move / resize (V)">Select</button>
+      <button data-tool="paint" title="Paint black gaps on cabinets (B)">Paint gaps</button>
+      <button data-tool="draw" title="Draw a new screen (R)">Draw</button>
+      <button data-tool="pan" title="Pan (H, or hold Space)">Pan</button>
+    </div>
+    <div class="sep"></div>
+    <div class="grp">
+      <button id="bMagnet" title="Magnet: snap to edges & whole cabinets (M)">Magnet</button>
+      <button id="bSym" title="Live Symmetry: edits copy to the mirror twin">Live symmetry</button>
+      <button id="bMirror" title="Create mirror twins for the selected screens (or all unmatched left-side screens)">Mirror</button>
+      <button id="bAutoName" title="Auto-name: L01… R01… C01…">Auto-name</button>
+    </div>
+    <div style="flex:1"></div>
+    <div class="grp">
+      <button id="b2d" class="on">2D</button><button id="b3d">3D</button>
+    </div>
+    <div class="menu" id="mExport">
+      <button class="primary">Export ▾</button>
+      <div class="items">
+        <button data-x="package"><b>AE package (.zip)</b><small>AE script + pixel map + test pattern + project</small></button>
+        <button data-x="jsx">After Effects script only (.jsx)<small>Builds screen comps + MASTER</small></button>
+        <button data-x="map">Pixel map PNG (1:1)<small>House-style map at native resolution</small></button>
+        <button data-x="test">Test pattern PNG (1:1)<small>Grid, checker, circles, 1-px edges, RGBW</small></button>
+        <button data-x="pdf">PDF sheets (print)<small>Overview + one sheet per screen, title block</small></button>
+        <button data-x="json">Project file (.pxmap.json)</button>
+      </div>
+    </div>
+    <button id="bTour" title="Interactive tutorial">▶ Tutorial</button>
+    <button id="bShare">Share</button>
+    <button id="bHelp" title="Keyboard shortcuts (?)">?</button>
+  </header>
+
+  <div id="main">
+    <aside id="left">
+      <div class="tabs" id="ltabs">
+        <button data-tab="screens" class="on">Screens</button><button data-tab="checks">Checks</button><button data-tab="style">Style</button><button data-tab="project">Project</button>
+      </div>
+      <div id="lbody" class="pad"></div>
+    </aside>
+    <section id="center">
+      <div id="stageWrap"><canvas id="stage"></canvas></div>
+      <div id="view3d"></div>
+      <div id="msg3d"></div>
+      <div id="bar3d">
+        <select id="kind3d"><option value="map">Show: pixel map</option><option value="test">Show: test pattern</option><option value="content">Show: my content</option></select>
+        <button id="bContent3d" title="Load an image or video of the MASTER render">Load content…</button>
+        <button id="bHome3d">Reset view</button>
+        <button id="bShot3d">Snapshot PNG</button>
+      </div>
+      <div id="floatTools">
+        <button id="bZoomIn" title="Zoom in">＋</button><button id="bZoomOut" title="Zoom out">－</button><button id="bFit" title="Fit (F)">⤢</button>
+        <button id="bGuide" title="Show/hide the imported map underneath (G)">◐</button><button id="bTestPrev" title="Preview test pattern (T)">▦</button>
+      </div>
+      <div id="empty"><div class="box">
+        <h2>Start with a pixel map</h2>
+        <p>Drop a pixel-map PNG/JPG here, or click <b>Import map</b>. Screens and black gaps are detected automatically. You can also draw screens by hand (R).</p>
+        <button class="primary" id="bImport2">Import pixel map…</button>
+        <button id="bDemo">Blank 3840×2160</button>
+        <p style="margin:14px 0 0"><button id="bTour2">▶ New here? Take the 3-minute tutorial</button></p>
+      </div></div>
+      <div id="drop">Drop pixel map image or .pxmap.json</div>
+      <div id="viewerHead"></div>
+    </section>
+    <aside id="right"><div id="rbody" class="pad"></div></aside>
+  </div>
+
+  <footer id="status">
+    <span>Cursor <b id="stCur">–</b></span><span>Zoom <b id="stZoom">–</b></span><span>Canvas <b id="stCanvas">–</b></span>
+    <span class="grow" id="stTotals"></span><span id="stMsg"></span>
+  </footer>
+</div>
+
+<dialog id="dlg"><div class="hd"><span id="dlgT"></span><button id="dlgX">✕</button></div><div class="bd" id="dlgB"></div><div class="ft" id="dlgF"></div></dialog>
+<div id="busy"><div class="box"><div id="busyT">Working…</div><div class="prog"><i id="busyP"></i></div></div></div>
+<div id="toast"></div>
+<input type="file" id="fImg" accept="image/*" hidden>
+<input type="file" id="fJson" accept=".json,application/json" hidden>
+<input type="file" id="fLogo" accept="image/*" hidden>
+<input type="file" id="fContent" accept="image/*,video/*" hidden>
+
+<script src="js/state.js?v=1.9"></script>
+<script src="js/detect.js?v=1.9"></script>
+<script src="js/render.js?v=1.9"></script>
+<script src="js/editor.js?v=1.9"></script>
+<script src="js/export.js?v=1.9"></script>
+<script src="js/view3d.js?v=1.9"></script>
+<script src="js/sample.js?v=1.9"></script>
+<script src="js/tour.js?v=1.9"></script>
+<script src="js/ui.js?v=1.9"></script>
+</body>
+</html>
